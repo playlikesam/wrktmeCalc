@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Work Time Calculator</title>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --secondary: #6366f1;
+      --card: #111827;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --success: #22c55e;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #020617, #0f172a);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      color: var(--text);
+    }
+
+    .container {
+      background: var(--card);
+      max-width: 440px;
+      width: 100%;
+      padding: 24px;
+      border-radius: 20px;
+      box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6);
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      margin-bottom: 6px;
+      text-align: center;
+    }
+
+    p.subtitle {
+      text-align: center;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 22px;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      margin-bottom: 6px;
+      color: var(--muted);
+    }
+
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 1rem;
+      border-radius: 14px;
+      border: 1px solid #1f2937;
+      background: #020617;
+      color: var(--text);
+    }
+
+    button {
+      width: 100%;
+      margin-top: 10px;
+      padding: 14px;
+      font-size: 1rem;
+      border: none;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .secondary {
+      background: #020617;
+      border: 1px dashed #374151;
+      margin-top: 8px;
+    }
+
+    .result {
+      margin-top: 20px;
+      padding: 16px;
+      background: #020617;
+      border-radius: 16px;
+      text-align: center;
+      display: none;
+    }
+
+    .result strong {
+      color: var(--success);
+      font-size: 1.2rem;
+    }
+
+    .countdown {
+      margin-top: 10px;
+      font-size: 0.95rem;
+      color: var(--muted);
+    }
+      @keyframes glow {
+      0% {
+        opacity: 0.6;
+        text-shadow: 0 0 6px rgba(99,102,241,0.4), 0 0 12px rgba(99,102,241,0.2);
+      }
+      50% {
+        opacity: 1;
+        text-shadow: 0 0 10px rgba(99,102,241,0.9), 0 0 22px rgba(99,102,241,0.6);
+      }
+      100% {
+        opacity: 0.6;
+        text-shadow: 0 0 6px rgba(99,102,241,0.4), 0 0 12px rgba(99,102,241,0.2);
+      }
+    }
+
+    .footer-anim {
+      display: inline-block;
+      animation: glow 2.8s ease-in-out infinite;
+      color: #c7d2fe;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Smart Work Time Tracker</h1>
+    <p class="subtitle">Handles multiple breaks & shows AM / PM</p>
+
+    <div class="field">
+      <label>In Time (Morning)</label>
+      <input type="time" id="inTime" />
+    </div>
+
+    <div class="field">
+      <label>Recent Out Time</label>
+      <input type="time" id="outTime" />
+    </div>
+
+    <div id="breakContainer">
+      <div class="field">
+        <label>Break 1 Duration (minutes)</label>
+        <input type="number" class="break" placeholder="e.g. 30" />
+      </div>
+    </div>
+
+    <button class="secondary" onclick="addBreak()">+ Add Another Break</button>
+
+    <button onclick="calculate()">Calculate</button>
+
+    <div class="result" id="result">
+      <div id="logoutText"></div>
+      <div class="countdown" id="countdown"></div>
+        <footer style="margin-top:16px;text-align:center;font-size:0.75rem;color:#9ca3af;">
+      <span class="footer-anim">Made with ❤️ by <strong>supersaransh</strong></span>
+    </footer>
+  </div>
+
+  <script>
+    let logoutDate = null;
+    let timer = null;
+
+    function addBreak() {
+      const container = document.getElementById('breakContainer');
+      const count = container.children.length + 1;
+
+      const div = document.createElement('div');
+      div.className = 'field';
+      div.innerHTML = `<label>Break ${count} Duration (minutes)</label><input type="number" class="break" />`;
+      container.appendChild(div);
+    }
+
+    function calculate() {
+      const inTime = document.getElementById('inTime').value;
+      const outTime = document.getElementById('outTime').value;
+      if (!inTime || !outTime) {
+        alert('Please enter In Time and Recent Out Time');
+        return;
+      }
+
+      const breaks = document.querySelectorAll('.break');
+      let totalBreak = 0;
+      breaks.forEach(b => totalBreak += parseInt(b.value || 0));
+
+      const [inH, inM] = inTime.split(':').map(Number);
+      const [outH, outM] = outTime.split(':').map(Number);
+
+      const start = new Date();
+      start.setHours(inH, inM, 0, 0);
+
+      const recentOut = new Date();
+      recentOut.setHours(outH, outM, 0, 0);
+
+      let worked = (recentOut - start) / 60000 - totalBreak;
+      if (worked < 0) worked = 0;
+
+      const remaining = 480 - worked;
+      logoutDate = new Date(recentOut.getTime() + remaining * 60000);
+
+      const hours = logoutDate.getHours();
+      const minutes = logoutDate.getMinutes().toString().padStart(2, '0');
+      const ampm = hours >= 12 ? 'PM' : 'AM';
+      const displayHour = hours % 12 || 12;
+
+      document.getElementById('result').style.display = 'block';
+      document.getElementById('logoutText').innerHTML = `You can log out by <strong>${displayHour}:${minutes} ${ampm}</strong>`;
+
+      startCountdown();
+    }
+
+    function startCountdown() {
+      if (timer) clearInterval(timer);
+      timer = setInterval(() => {
+        const diff = logoutDate - new Date();
+        if (diff <= 0) {
+          document.getElementById('countdown').innerText = '🎉 Work hours completed!';
+          clearInterval(timer);
+          return;
+        }
+        const h = Math.floor(diff / 3600000);
+        const m = Math.floor((diff % 3600000) / 60000);
+        document.getElementById('countdown').innerText = `${h}h ${m}m remaining`;
+      }, 60000);
+    }
+  </script>
+    <footer style="margin-top:20px;text-align:center;font-size:0.75rem;color:#9ca3af;">
+      <span class="footer-anim">Made with ❤️ by <strong>supersaransh</strong></span>
+    </footer>
+</body>
+</html>
